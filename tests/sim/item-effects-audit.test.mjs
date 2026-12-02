@@ -77,7 +77,7 @@ test('damage-only and healing-only vectors do not cross-inflate each other',()=>
 test('all catalogue enhancements have explicit finite vectors or unresolved event status',()=>{
  assert.equal(new Set(ENCHANTS.map(e=>e.id)).size,ENCHANTS.length);
  for(const e of ENCHANTS){assert.ok(['passive','event'].includes(e.effectStatus),e.id);assert.ok(e.verification);assert.equal(Object.keys(e.effects).length>0,e.effectStatus==='passive',e.id);assert.ok(Object.values(e.effects).every(Number.isFinite),e.id);}
- assert.deepEqual(enchantStats('enchant_head_sp'),{sp:8});assert.deepEqual(enchantStats('enchant_legs_sp'),{sp:8});
+ assert.deepEqual(enchantStats('enchant_head_sp'),{sp:12});assert.deepEqual(enchantStats('enchant_legs_sp'),{sp:12});
  assert.deepEqual(enchantStats('enchant_head_priest_zg'),{sta:10,mp5:4,healingPower:24});assert.deepEqual(enchantStats('enchant_shoulder_resilience'),{healingPower:31,mp5:5});assert.deepEqual(enchantStats('enchant_mh_5wd'),{weaponDamage:5});
  assert.equal(validEnchant('enchant_head_priest_zg','head','priest',null,59),false);
  assert.equal(validEnchant('enchant_head_priest_zg','head','mage',null,60),false);
