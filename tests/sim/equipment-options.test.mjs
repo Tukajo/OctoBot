@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
 import {ENCHANTS,NEW_ITEM_IDS,enchantsForSlot,sortEquipment,enchantAvailable,validEnchant,enchantChoicesForSlot} from '../../docs/sim/core/equipment-options.mjs';
 import {newBuild,validateBuild,encodeBuild,decodeBuild} from '../../docs/sim/core/builds.mjs';
 const data=JSON.parse(await readFile(new URL('../../docs/sim/data/talents/warrior.json',import.meta.url)));
@@ -79,4 +80,12 @@ test('future-phase enchant choices remain visible but disabled until their unloc
  assert.ok(shoulders.some(x=>x.id==='enchant_shoulder_ap'&&!x.disabled));
  assert.ok(enchantChoicesForSlot('feet','warrior').some(x=>x.id==='enchant_feet_minor_speed'&&!x.disabled));
  assert.ok(!enchantsForSlot('back','rogue').some(x=>x.id===cloak.id));
+});
+
+test('derived ENCHANTS equals the pre-refactor baseline as a multiset (content-identical)',()=>{
+  const baseline=JSON.parse(readFileSync(new URL('./fixtures/enchants-baseline.json',import.meta.url),'utf8'));
+  const byId=a=>a.slice().sort((x,y)=>x.id<y.id?-1:x.id>y.id?1:0);   // ids are unique -> deterministic
+  assert.deepEqual(byId(ENCHANTS),byId(baseline));                    // deepEqual: key-order-insensitive for objects
+  assert.equal(ENCHANTS.length,102);
+  assert.equal(ENCHANTS.filter(e=>e.name==='Pure Shining Moonstone (+6 Arcane Spell Damage)').length,3);
 });
