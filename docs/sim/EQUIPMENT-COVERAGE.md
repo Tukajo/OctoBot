@@ -10,7 +10,7 @@ Unmapped by trigger: melee-hit 135, use 203, struck 46, equip 113, other 41, spe
 
 Patterns: 560 distinct shapes, 515 appear once, 45 recur (176 lines).
 
-Enchants: 10 of 98 are event enchants; 10 are compiled by the enchant runtime (families: crusader, lifestealing, fiery_weapon, fiery_blaze, elemental_slayer). every supported enchant still needs an explicit rate (chance or PPM with its basis), magnitude and provenance; none is live verified.
+Enchants: 10 of 102 are event enchants; 10 are compiled by the enchant runtime (families: crusader, lifestealing, fiery_weapon, fiery_blaze, elemental_slayer). every supported enchant still needs an explicit rate (chance or PPM with its basis), magnitude and provenance; none is live verified.
 
 ## Inputs a mapped effect still needs
 
