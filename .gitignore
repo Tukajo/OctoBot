@@ -23,3 +23,6 @@ tools/models/PUBLISH_PERMISSION.json
 
 # Entity database build cache (raw official pages)
 .entity-cache/
+
+# Isolated git worktrees for agent/feature work
+.worktrees/
