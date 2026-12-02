@@ -46,15 +46,33 @@
 ```js
 import {ENCHANT_ITEMS} from '../../docs/sim/core/enchant-items.mjs';
 import {readFileSync} from 'node:fs';
-test('registry defines each unique effect once and its slotIds reproduce the baseline id set',()=>{
-  const ids=ENCHANT_ITEMS.flatMap(i=>Object.values(i.slotIds));
+test('registry defines each unique effect once, preserving exact ids and names',()=>{
   const baseline=JSON.parse(readFileSync(new URL('./fixtures/enchants-baseline.json',import.meta.url),'utf8'));
-  assert.equal(new Set(ids).size,ids.length);              // every id used once
-  assert.deepEqual([...ids].sort(),baseline.map(e=>e.id).sort()); // same id set, nothing invented/dropped
-  for(const i of ENCHANT_ITEMS) assert.ok(Object.keys(i.slotIds).length>=1);
-  // an event weapon keeps exact _mh/_oh ids (family() + SUPPORTED_ENCHANT_FAMILIES depend on them)
-  const crusader=ENCHANT_ITEMS.find(i=>i.slotIds.mainhand==='crusader_mh'||i.slotIds.offhand==='crusader_oh');
-  assert.deepEqual({mainhand:crusader.slotIds.mainhand,offhand:crusader.slotIds.offhand},{mainhand:'crusader_mh',offhand:'crusader_oh'});
+  const slotIds=ENCHANT_ITEMS.flatMap(i=>Object.entries(i.slotIds));      // [slot,id]
+  const ids=slotIds.map(([,id])=>id);
+  assert.equal(new Set(ids).size,ids.length);                              // every id used exactly once
+  assert.deepEqual([...ids].sort(),baseline.map(e=>e.id).sort());          // same id set, nothing invented/dropped
+  // names are NEVER regenerated: every canonical name must byte-match a baseline name for one of its ids
+  const byId=new Map(baseline.map(e=>[e.id,e]));
+  for(const i of ENCHANT_ITEMS) for(const [slot,id] of Object.entries(i.slotIds)){
+    assert.equal(byId.get(id).slot,slot);                                  // slot key matches the entry's real slot
+    assert.equal(i.name,byId.get(id).name);                                // no "(MH)/(OH)" regeneration
+    assert.deepEqual(i.effects,byId.get(id).effects);
+  }
+  // the 4 gemstones are merged (neck/ring1/ring2 in ONE canonical item) — the core goal
+  for(const base of ['enchant_neck_arcane']){} // presence only; merge asserted below
+  const gemItems=ENCHANT_ITEMS.filter(i=>i.name==='Pure Shining Moonstone (+6 Arcane Spell Damage)');
+  assert.equal(gemItems.length,1);
+  assert.deepEqual(Object.entries(gemItems[0].slotIds).sort(),[ ['neck','enchant_neck_arcane'],['ring1','enchant_ring1_arcane'],['ring2','enchant_ring2_arcane'] ].sort());
+  // event weapons are NOT merged (distinct "(MH)"/"(OH)" names): each _mh/_oh id lives in its own single-slot item
+  const crusaderMh=ENCHANT_ITEMS.filter(i=>i.slotIds.mainhand==='crusader_mh');
+  const crusaderOh=ENCHANT_ITEMS.filter(i=>i.slotIds.offhand==='crusader_oh');
+  assert.equal(crusaderMh.length,1);assert.equal(crusaderOh.length,1);
+  assert.equal(Object.keys(crusaderMh[0].slotIds).length,1);
+  assert.equal(crusaderMh[0].name,'Crusader (MH)');assert.equal(crusaderOh[0].name,'Crusader (OH)');
+  // total shape: 21 identical-except-id/slot groups merged + 55 singles = 76 canonical items
+  assert.equal(ENCHANT_ITEMS.length,76);
+  assert.equal(ENCHANT_ITEMS.filter(i=>Object.keys(i.slotIds).length>1).length,21);
 });
 ```
 
@@ -64,7 +82,7 @@ Run: `node --test tests/sim/enchant-items.test.mjs` → FAIL (module does not ex
 
 - [ ] **Step 3: Implement `ENCHANT_ITEMS` in `docs/sim/core/enchant-items.mjs`**
 
-Read the current ENCHANTS (via `equipment-options.mjs` or the baseline fixture). Group consecutive/related entries into one canonical item ONLY when every field except `id` and `slot` is identical (verified: 21 multi-slot groups qualify; the other 60 single entries become their own single-`slotIds` canonical item). For each canonical item set `slotIds` to `{ [entry.slot]: entry.id }` for every member. Carry through optional fields (`source`, `requiredLevel`, `classes`, `weaponSubclasses`, `rangedEffects`, `availableFromPhase`) onto the canonical item when present. Keep canonical-item order = first-appearance order in the current ENCHANTS, and `slotIds` key order = that group's appearance order, so the later expansion reproduces the exact original array order.
+Read the baseline fixture. Merge entries into one canonical item ONLY when every field except `id` and `slot` is identical — this is exactly **21 groups**: 16 head/legs pairs, 1 chest/feet/waist Defense triple, and 4 gem triples (neck/ring1/ring2, incl. Brilliant Opal, Pure Shining Moonstone, Azerothian Ruby, Stunning Imperial). The remaining **55** entries stay as their own single-`slotIds` canonical items (this INCLUDES the 5 event-weapon `_mh`/`_oh` families and the 4 passive weapon `_mh`/`_oh` pairs — they are NOT merged because their `name`s differ by the `(MH)`/`(OH)` marker). For each canonical item set `slotIds` to `{ [entry.slot]: entry.id }` for every member. Carry through optional fields (`source`, `requiredLevel`, `classes`, `weaponSubclasses`, `rangedEffects`, `availableFromPhase`) onto the canonical item when present (all members of a merged group share them). Result: **76 canonical items** (21 multi-slot + 55 single). Names must be byte-identical to the baseline (do NOT drop the `(MH)/(OH)` marker). Order is not asserted here.
 
 - [ ] **Step 4: Run test to verify it passes**
 
@@ -87,7 +105,7 @@ git commit -m "feat(sim): add canonical ENCHANT_ITEMS registry defining each eff
 
 **Interfaces:**
 - Consumes: `ENCHANT_ITEMS` (array) from `./enchant-items.mjs` (Task 1).
-- Produces: `ENCHANTS` flat array where each entry = `{ id:<slotId value>, slot:<slotId key>, name, effects:{...}, effectStatus, verification, ...present optional fields }` for each `slotIds` pair of each canonical item. Every entry keeps a single `slot` and its EXACT existing `id`. The derived `ENCHANTS` must be deep-equal to `tests/sim/fixtures/enchants-baseline.json` (same 102 entries, same field values, same order).
+- Produces: `ENCHANTS` flat array where each entry = `{ id:<slotId value>, slot:<slotId key>, name, effects:{...}, effectStatus, verification, ...present optional fields }` for each `slotIds` pair of each canonical item. Every entry keeps a single `slot` and its EXACT existing `id`. The derived `ENCHANTS` must equal `tests/sim/fixtures/enchants-baseline.json` as a MULTISET (same 102 entries, identical fields). Array ORDER may differ (merging non-adjacent duplicates reorders); this is accepted — no consumer or test depends on enchant ordering.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -95,32 +113,30 @@ Add to `tests/sim/equipment-options.test.mjs`:
 
 ```js
 import {readFileSync} from 'node:fs';
-test('derived ENCHANTS is deep-equal to the pre-refactor baseline (no id/field/order drift)',()=>{
+test('derived ENCHANTS equals the pre-refactor baseline as a multiset (content-identical)',()=>{
   const baseline=JSON.parse(readFileSync(new URL('./fixtures/enchants-baseline.json',import.meta.url),'utf8'));
-  assert.deepEqual(ENCHANTS,baseline);
+  const norm=a=>a.map(e=>JSON.stringify(e)).sort();
+  assert.deepEqual(norm(ENCHANTS),norm(baseline));                 // same 102 entries, every field identical
+  assert.equal(ENCHANTS.length,102);
   assert.equal(ENCHANTS.filter(e=>e.name==='Pure Shining Moonstone (+6 Arcane Spell Damage)').length,3);
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [ ] **Step 2: Run test to verify RED signal**
 
-Run: `node --test tests/sim/equipment-options.test.mjs` → this PASSES trivially while ENCHANTS is still hand-written, so treat it as a regression net; the RED signal for THIS task is that ENCHANTS must be derived. Confirm by checking that `equipment-options.mjs` currently has NO `import` of `./enchant-items.mjs` (add the import + expansion only in Step 3).
+This passes trivially while `ENCHANTS` is hand-written; the RED signal for THIS task is structural — before Step 3, `grep -q "ENCHANT_ITEMS" docs/sim/core/equipment-options.mjs` must FAIL (no import yet). After Step 3 it passes, and the multiset check pins zero content drift.
 
 - [ ] **Step 3: Implement derivation in `equipment-options.mjs`**
 
-Replace the hand-written `export const ENCHANTS = Object.freeze([...])` literal with an import + expansion. Do NOT change ids: the id comes from the `slotIds` VALUE, not from a derived name.
+Replace the hand-written `export const ENCHANTS = Object.freeze([...])` literal with an import + plain expansion. The id comes from the `slotIds` VALUE (never a derived name). Field order inside each flat entry must match the baseline entry (id, slot, name, effects, effectStatus, verification, then any optional fields in baseline order):
 
 ```js
 import {ENCHANT_ITEMS} from './enchant-items.mjs';
 export const ENCHANTS = Object.freeze(
   ENCHANT_ITEMS.flatMap(base=>
     Object.entries(base.slotIds).map(([slot,id])=>({
-      id,
-      slot,
-      name:base.name,
-      effects:{...base.effects},
-      effectStatus:base.effectStatus,
-      verification:base.verification,
+      id, slot, name:base.name, effects:{...base.effects},
+      effectStatus:base.effectStatus, verification:base.verification,
       ...(base.source!==undefined?{source:base.source}:{}),
       ...(base.requiredLevel!==undefined?{requiredLevel:base.requiredLevel}:{}),
       ...(base.classes!==undefined?{classes:base.classes}:{}),
@@ -131,11 +147,12 @@ export const ENCHANTS = Object.freeze(
   )
 );
 ```
-The field ORDER within each flat entry must match the baseline fixture (id, slot, name, effects, effectStatus, verification, then optional fields in the order they appear in the baseline). Keep all other exports (`CURRENT_ENCHANT_PHASE`, `EQUIPMENT_REFERENCE`, `NEW_ITEM_IDS`, `enchantAvailable`, `enchantsForSlot`, `enchantChoicesForSlot`, `validEnchant`, ...) unchanged. `enchantsForSlot` already filters `enchant.slot === slot`, so it works on the expanded entries.
+
+Keep all other exports (`CURRENT_ENCHANT_PHASE`, `EQUIPMENT_REFERENCE`, `NEW_ITEM_IDS`, `enchantAvailable`, `enchantsForSlot`, `enchantChoicesForSlot`, `validEnchant`, ...) unchanged. `enchantsForSlot` already filters `enchant.slot === slot`, so it works on the expanded entries.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `node --test tests/sim/equipment-options.test.mjs tests/sim/equipment-coverage.test.mjs tests/sim/presentation.test.mjs` → PASS (new deep-equal test + existing coverage/presentation/equipment-options tests). If deep-equal fails on field ORDER, reorder the expansion fields to match the baseline.
+Run: `node --test tests/sim/equipment-options.test.mjs tests/sim/equipment-coverage.test.mjs tests/sim/presentation.test.mjs` → PASS (new multiset test + existing coverage/presentation/equipment-options tests). If multiset fails, an entry's fields drifted.
 
 - [ ] **Step 5: Commit**
 
