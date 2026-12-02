@@ -6,8 +6,8 @@
 
 **Architecture:**
 1. New canonical registry `docs/sim/core/enchant-items.mjs` exports `ENCHANT_ITEMS`: an ordered array (or object) of canonical items. Each canonical item defines the effect ONCE — `{ name, effects, effectStatus, verification, source?, requiredLevel?, classes?, weaponSubclasses?, rangedEffects?, availableFromPhase?, slotIds: Record<slot,exactId> }` — where `slotIds` maps each applicable slot to that slot's EXACT existing enchant id (e.g. `{neck:'enchant_neck_agi', ring1:'enchant_ring1_agi', ring2:'enchant_ring2_agi'}`, or for an event weapon `{mainhand:'crusader_mh', offhand:'crusader_oh'}`). Only merge entries into one canonical item when EVERY field except `id` and `slot` is identical (verified: all 21 multi-slot groups qualify).
-2. `docs/sim/core/equipment-options.mjs` imports `ENCHANT_ITEMS` and computes the flat `ENCHANTS` array at module load by expanding each canonical item into one entry per `slotIds` pair: `{ id:<slotId>, slot, name, effects:{...}, effectStatus, verification, ...optionalFields }`. Ordering of canonical items and their `slotIds` keys must reproduce the current ENCHANTS order exactly. Every flat entry keeps a single `slot` and an EXACT existing `id` (ids are NEVER re-derived from a canonical id — this is required because `audit-equipment-coverage.mjs` `family()` and `combat-enchant-runtime.mjs` `SUPPORTED_ENCHANT_FAMILIES` parse the `_mh`/`_oh` id suffix). All existing consumers (`enchantsForSlot`, `validEnchant`, `enchantAvailable`, `enchantChoicesForSlot`, presentation `enchantSummary`) keep working unchanged.
-3. Safety net: `tests/sim/fixtures/enchants-baseline.json` (already committed) holds the pre-refactor `ENCHANTS` (102 entries). Task 2's test asserts the derived `ENCHANTS` is deep-equal to that fixture — no id, field, or order change is allowed.
+2. `docs/sim/core/equipment-options.mjs` imports `ENCHANT_ITEMS` and computes the flat `ENCHANTS` array at module load by expanding each canonical item into one entry per `slotIds` pair: `{ id:<slotId>, slot, name, effects:{...}, effectStatus, verification, ...optionalFields }`. Every flat entry keeps a single `slot` and an EXACT existing `id` (ids are NEVER re-derived from a canonical id — this is required because `audit-equipment-coverage.mjs` `family()` and `combat-enchant-runtime.mjs` `SUPPORTED_ENCHANT_FAMILIES` parse the `_mh`/`_oh` id suffix). Array order is NOT an invariant (merging non-adjacent duplicates reorders; no consumer or test depends on enchant ordering). All existing consumers (`enchantsForSlot`, `validEnchant`, `enchantAvailable`, `enchantChoicesForSlot`, presentation `enchantSummary`) keep working unchanged.
+3. Safety net: `tests/sim/fixtures/enchants-baseline.json` (already committed) holds the pre-refactor `ENCHANTS` (102 entries). Task 2's test asserts the derived `ENCHANTS` equals that fixture as a MULTISET — compare by sorting both sides by `id` then `assert.deepEqual` (which is key-order-INSENSITIVE for objects). Do NOT compare with `JSON.stringify(...).sort()`: fixture entries have varying key order, so a stringify sort would fail on a content-correct expansion.
 
 **Tech Stack:** JavaScript (ES modules, `.mjs`), Node `node:test` + `assert`, no new dependencies.
 
@@ -105,7 +105,7 @@ git commit -m "feat(sim): add canonical ENCHANT_ITEMS registry defining each eff
 
 **Interfaces:**
 - Consumes: `ENCHANT_ITEMS` (array) from `./enchant-items.mjs` (Task 1).
-- Produces: `ENCHANTS` flat array where each entry = `{ id:<slotId value>, slot:<slotId key>, name, effects:{...}, effectStatus, verification, ...present optional fields }` for each `slotIds` pair of each canonical item. Every entry keeps a single `slot` and its EXACT existing `id`. The derived `ENCHANTS` must equal `tests/sim/fixtures/enchants-baseline.json` as a MULTISET (same 102 entries, identical fields). Array ORDER may differ (merging non-adjacent duplicates reorders); this is accepted — no consumer or test depends on enchant ordering.
+- Produces: `ENCHANTS` flat array where each entry = `{ id:<slotId value>, slot:<slotId key>, name, effects:{...}, effectStatus, verification, ...present optional fields }` for each `slotIds` pair of each canonical item. Every entry keeps a single `slot` and its EXACT existing `id`. The derived `ENCHANTS` must equal `tests/sim/fixtures/enchants-baseline.json` as a MULTISET — same 102 entries, identical field VALUES, compared key-order-INSENSITIVELY (sort both by `id`, then `assert.deepEqual`). Array ORDER may differ.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -115,8 +115,8 @@ Add to `tests/sim/equipment-options.test.mjs`:
 import {readFileSync} from 'node:fs';
 test('derived ENCHANTS equals the pre-refactor baseline as a multiset (content-identical)',()=>{
   const baseline=JSON.parse(readFileSync(new URL('./fixtures/enchants-baseline.json',import.meta.url),'utf8'));
-  const norm=a=>a.map(e=>JSON.stringify(e)).sort();
-  assert.deepEqual(norm(ENCHANTS),norm(baseline));                 // same 102 entries, every field identical
+  const byId=a=>a.slice().sort((x,y)=>x.id<y.id?-1:x.id>y.id?1:0);   // ids are unique -> deterministic
+  assert.deepEqual(byId(ENCHANTS),byId(baseline));                    // deepEqual: key-order-insensitive for objects
   assert.equal(ENCHANTS.length,102);
   assert.equal(ENCHANTS.filter(e=>e.name==='Pure Shining Moonstone (+6 Arcane Spell Damage)').length,3);
 });
@@ -128,7 +128,7 @@ This passes trivially while `ENCHANTS` is hand-written; the RED signal for THIS 
 
 - [ ] **Step 3: Implement derivation in `equipment-options.mjs`**
 
-Replace the hand-written `export const ENCHANTS = Object.freeze([...])` literal with an import + plain expansion. The id comes from the `slotIds` VALUE (never a derived name). Field order inside each flat entry must match the baseline entry (id, slot, name, effects, effectStatus, verification, then any optional fields in baseline order):
+Replace the hand-written `export const ENCHANTS = Object.freeze([...])` literal with an import + plain expansion. The id comes from the `slotIds` VALUE (never a derived name). Each entry must contain the SAME keys and VALUES as the baseline entry for that id (`assert.deepEqual` compares key-order-insensitively, so field order within an entry does not matter):
 
 ```js
 import {ENCHANT_ITEMS} from './enchant-items.mjs';
