@@ -1,22 +1,28 @@
 // Canonical enchant registry: one item per unique enchant effect; slotIds maps every applicable slot to
 // that slot's EXACT existing flat enchant id (never a derived id). Seeded 2026-12-02 from the 102 entries in
-// tests/sim/fixtures/enchants-baseline.json: 21 two-slot groups merged (16 head/legs pairs identical on every
-// field except id/slot, plus the 5 _mh/_oh event weapon pairs whose names differ only by the (MH)/(OH) marker),
-// 60 single-slot entries. For the 5 merged event weapons the canonical name drops the (MH)/(OH) marker; the
-// exact baseline ids (crusader_mh/crusader_oh, ...) are preserved in slotIds for family() parsing.
+// tests/sim/fixtures/enchants-baseline.json: entries merge into one canonical item ONLY when they are
+// byte-identical on every field except id and slot (names included). That yields 21 merged groups
+// (16 head/legs pairs, 1 chest/feet/waist Defense triple, 4 neck/ring1/ring2 gem triples) and 55 single-slot
+// entries, 76 canonical items total. Weapon entries stay single-slot: their baseline names differ by the
+// "(MH)"/"(OH)" marker, so nothing is merged there and no name is ever regenerated.
 // Canonical order is baseline first-appearance; slotIds keys follow baseline appearance order.
 export const ENCHANT_ITEMS = Object.freeze([
-  {"name":"Crusader","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"mainhand":"crusader_mh","offhand":"crusader_oh"}},
+  {"name":"Crusader (MH)","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"mainhand":"crusader_mh"}},
   {"name":"+5 Weapon Damage (MH)","effects":{"weaponDamage":5},"effectStatus":"passive","verification":"reference","slotIds":{"mainhand":"enchant_mh_5wd"}},
   {"name":"+15 Agility (MH)","effects":{"agi":15},"effectStatus":"passive","verification":"reference","slotIds":{"mainhand":"enchant_mh_agi"}},
   {"name":"+15 Strength (MH)","effects":{"str":15},"effectStatus":"passive","verification":"reference","slotIds":{"mainhand":"enchant_mh_str"}},
   {"name":"Spell Power (MH) (+30 SP)","effects":{"sp":30},"effectStatus":"passive","verification":"reference","slotIds":{"mainhand":"enchant_mh_sp"}},
-  {"name":"Lifestealing","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"mainhand":"lifestealing_mh","offhand":"lifestealing_oh"}},
-  {"name":"Fiery Weapon","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"mainhand":"fiery_weapon_mh","offhand":"fiery_weapon_oh"}},
-  {"name":"Fiery Blaze","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"mainhand":"fiery_blaze_mh","offhand":"fiery_blaze_oh"}},
-  {"name":"Elemental Slayer","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"mainhand":"elemental_slayer_mh","offhand":"elemental_slayer_oh"}},
+  {"name":"Crusader (OH)","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"offhand":"crusader_oh"}},
+  {"name":"Lifestealing (MH)","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"mainhand":"lifestealing_mh"}},
+  {"name":"Fiery Weapon (MH)","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"mainhand":"fiery_weapon_mh"}},
+  {"name":"Fiery Blaze (MH)","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"mainhand":"fiery_blaze_mh"}},
+  {"name":"Elemental Slayer (MH)","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"mainhand":"elemental_slayer_mh"}},
   {"name":"+5 Weapon Damage (OH)","effects":{"weaponDamage":5},"effectStatus":"passive","verification":"reference","slotIds":{"offhand":"enchant_oh_5wd"}},
+  {"name":"Elemental Slayer (OH)","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"offhand":"elemental_slayer_oh"}},
   {"name":"+15 Agility (OH)","effects":{"agi":15},"effectStatus":"passive","verification":"reference","slotIds":{"offhand":"enchant_oh_agi"}},
+  {"name":"Lifestealing (OH)","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"offhand":"lifestealing_oh"}},
+  {"name":"Fiery Weapon (OH)","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"offhand":"fiery_weapon_oh"}},
+  {"name":"Fiery Blaze (OH)","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"offhand":"fiery_blaze_oh"}},
   {"name":"+15 Strength (OH)","effects":{"str":15},"effectStatus":"passive","verification":"reference","slotIds":{"offhand":"enchant_oh_str"}},
   {"name":"Spell Power (OH) (+30 SP)","effects":{"sp":30},"effectStatus":"passive","verification":"reference","slotIds":{"offhand":"enchant_oh_sp"}},
   {"name":"Dodge (+2% Dodge)","effects":{"dodge":2},"effectStatus":"passive","verification":"reference","slotIds":{"head":"enchant_head_dodge","legs":"enchant_legs_dodge"}},
@@ -32,7 +38,7 @@ export const ENCHANT_ITEMS = Object.freeze([
   {"name":"Dodge (+1% Dodge)","effects":{"dodge":1},"effectStatus":"passive","verification":"reference","slotIds":{"back":"enchant_back_dodge"}},
   {"name":"Enchant Cloak - Lesser Agility (+3 Agi)","effects":{"agi":3},"effectStatus":"passive","verification":"reference","slotIds":{"back":"enchant_back_agi"}},
   {"name":"Enchant Cloak - Agility (+7 Agi)","effects":{"agi":7},"effectStatus":"passive","verification":"reference","source":"https://octowow.st/db/?item=42187","availableFromPhase":5,"slotIds":{"back":"enchant_back_agi7"}},
-  {"name":"Defense (+5 Defense)","effects":{"defense":5},"effectStatus":"passive","verification":"reference","slotIds":{"chest":"enchant_chest_defense"}},
+  {"name":"Defense (+5 Defense)","effects":{"defense":5},"effectStatus":"passive","verification":"reference","slotIds":{"chest":"enchant_chest_defense","feet":"enchant_feet_defense","waist":"enchant_waist_defense"}},
   {"name":"Enchant Chest - Greater Stats (+4 All)","effects":{"str":4,"agi":4,"sta":4,"int":4,"spi":4},"effectStatus":"passive","verification":"reference","slotIds":{"chest":"enchant_chest_greater_stats"}},
   {"name":"Enchant Chest - Stats (+3 All)","effects":{"str":3,"agi":3,"sta":3,"int":3,"spi":3},"effectStatus":"passive","verification":"reference","slotIds":{"chest":"enchant_chest_stats"}},
   {"name":"Enchant Bracer - Superior Strength (+9 Str)","effects":{"str":9},"effectStatus":"passive","verification":"reference","slotIds":{"wrist":"enchant_wrist_str"}},
@@ -50,24 +56,14 @@ export const ENCHANT_ITEMS = Object.freeze([
   {"name":"Enchant Boots - Minor Speed (+8% Movement Speed)","effects":{"runSpeedPct":8},"effectStatus":"passive","verification":"reference","source":"https://octowow.st/db/?spell=13890","slotIds":{"feet":"enchant_feet_minor_speed"}},
   {"name":"Enchant Boots - Greater Stamina (+7 Sta)","effects":{"sta":7},"effectStatus":"passive","verification":"reference","source":"https://octowow.st/db/?spell=20020","slotIds":{"feet":"enchant_feet_stamina7"}},
   {"name":"Enchant Boots - Spirit (+5 Spirit)","effects":{"spi":5},"effectStatus":"passive","verification":"reference","source":"https://octowow.st/db/?spell=20024","slotIds":{"feet":"enchant_feet_spirit5"}},
-  {"name":"Defense (+5 Defense)","effects":{"defense":5},"effectStatus":"passive","verification":"reference","slotIds":{"feet":"enchant_feet_defense"}},
   {"name":"Enchant Boots - Greater Agility (+7 Agi)","effects":{"agi":7},"effectStatus":"passive","verification":"reference","slotIds":{"feet":"enchant_feet_agi"}},
-  {"name":"Defense (+5 Defense)","effects":{"defense":5},"effectStatus":"passive","verification":"reference","slotIds":{"waist":"enchant_waist_defense"}},
   {"name":"Mithril Belt Buckle (+6 Agi)","effects":{"agi":6},"effectStatus":"passive","verification":"reference","slotIds":{"waist":"enchant_waist_agi"}},
   {"name":"Obsidian Belt Buckle (+10 Str)","effects":{"str":10},"effectStatus":"passive","verification":"reference","slotIds":{"waist":"enchant_waist_str"}},
   {"name":"Iron Belt Buckle (+25 ArPen)","effects":{"armorPen":25},"effectStatus":"passive","verification":"reference","slotIds":{"waist":"enchant_waist_arpen"}},
-  {"name":"Brilliant Opal Gemstone (+6 Agi)","effects":{"agi":6},"effectStatus":"passive","verification":"reference","slotIds":{"neck":"enchant_neck_agi"}},
-  {"name":"Pure Shining Moonstone (+6 Arcane Spell Damage)","effects":{"arcaneSp":6},"effectStatus":"passive","verification":"reference","slotIds":{"neck":"enchant_neck_arcane"}},
-  {"name":"Azerothian Ruby Gemstone (+6 Str)","effects":{"str":6},"effectStatus":"passive","verification":"reference","slotIds":{"neck":"enchant_neck_str"}},
-  {"name":"Stunning Imperial Gemstone (+3 All Stats)","effects":{"str":3,"agi":3,"sta":3,"int":3,"spi":3},"effectStatus":"passive","verification":"reference","slotIds":{"neck":"enchant_neck_stats"}},
-  {"name":"Brilliant Opal Gemstone (+6 Agi)","effects":{"agi":6},"effectStatus":"passive","verification":"reference","slotIds":{"ring1":"enchant_ring1_agi"}},
-  {"name":"Pure Shining Moonstone (+6 Arcane Spell Damage)","effects":{"arcaneSp":6},"effectStatus":"passive","verification":"reference","slotIds":{"ring1":"enchant_ring1_arcane"}},
-  {"name":"Azerothian Ruby Gemstone (+6 Str)","effects":{"str":6},"effectStatus":"passive","verification":"reference","slotIds":{"ring1":"enchant_ring1_str"}},
-  {"name":"Stunning Imperial Gemstone (+3 All Stats)","effects":{"str":3,"agi":3,"sta":3,"int":3,"spi":3},"effectStatus":"passive","verification":"reference","slotIds":{"ring1":"enchant_ring1_stats"}},
-  {"name":"Brilliant Opal Gemstone (+6 Agi)","effects":{"agi":6},"effectStatus":"passive","verification":"reference","slotIds":{"ring2":"enchant_ring2_agi"}},
-  {"name":"Pure Shining Moonstone (+6 Arcane Spell Damage)","effects":{"arcaneSp":6},"effectStatus":"passive","verification":"reference","slotIds":{"ring2":"enchant_ring2_arcane"}},
-  {"name":"Azerothian Ruby Gemstone (+6 Str)","effects":{"str":6},"effectStatus":"passive","verification":"reference","slotIds":{"ring2":"enchant_ring2_str"}},
-  {"name":"Stunning Imperial Gemstone (+3 All Stats)","effects":{"str":3,"agi":3,"sta":3,"int":3,"spi":3},"effectStatus":"passive","verification":"reference","slotIds":{"ring2":"enchant_ring2_stats"}},
+  {"name":"Brilliant Opal Gemstone (+6 Agi)","effects":{"agi":6},"effectStatus":"passive","verification":"reference","slotIds":{"neck":"enchant_neck_agi","ring1":"enchant_ring1_agi","ring2":"enchant_ring2_agi"}},
+  {"name":"Pure Shining Moonstone (+6 Arcane Spell Damage)","effects":{"arcaneSp":6},"effectStatus":"passive","verification":"reference","slotIds":{"neck":"enchant_neck_arcane","ring1":"enchant_ring1_arcane","ring2":"enchant_ring2_arcane"}},
+  {"name":"Azerothian Ruby Gemstone (+6 Str)","effects":{"str":6},"effectStatus":"passive","verification":"reference","slotIds":{"neck":"enchant_neck_str","ring1":"enchant_ring1_str","ring2":"enchant_ring2_str"}},
+  {"name":"Stunning Imperial Gemstone (+3 All Stats)","effects":{"str":3,"agi":3,"sta":3,"int":3,"spi":3},"effectStatus":"passive","verification":"reference","slotIds":{"neck":"enchant_neck_stats","ring1":"enchant_ring1_stats","ring2":"enchant_ring2_stats"}},
   {"name":"Crude Scope (+1 Ranged Damage)","effects":{"rangedDamage":1},"effectStatus":"passive","verification":"octowow-tooltip","source":"https://octowow.st/db/?item=4405","requiredLevel":5,"classes":["warrior","rogue","hunter"],"weaponSubclasses":[2,3,18],"rangedEffects":{"rangedDamage":1},"slotIds":{"ranged":"scope_4405"}},
   {"name":"Standard Scope (+2 Ranged Damage)","effects":{"rangedDamage":2},"effectStatus":"passive","verification":"octowow-tooltip","source":"https://octowow.st/db/?item=4406","requiredLevel":10,"classes":["warrior","rogue","hunter"],"weaponSubclasses":[2,3,18],"rangedEffects":{"rangedDamage":2},"slotIds":{"ranged":"scope_4406"}},
   {"name":"Accurate Scope (+3 Ranged Damage)","effects":{"rangedDamage":3},"effectStatus":"passive","verification":"reference","source":"https://octowow.st/db/?item=4407","requiredLevel":20,"classes":["warrior","rogue","hunter"],"weaponSubclasses":[2,3,18],"rangedEffects":{"rangedDamage":3},"slotIds":{"ranged":"scope_4407"}},

@@ -1,5 +1,5 @@
 // Guards for the canonical enchant registry: one canonical item per unique effect,
-// every flat enchant id preserved byte-exactly in slotIds (family()/SUPPORTED_ENCHANT_FAMILIES parse _mh/_oh ids).
+// every flat enchant id AND name preserved byte-exactly (no "(MH)/(OH)" regeneration).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -7,31 +7,45 @@ import {ENCHANT_ITEMS} from '../../docs/sim/core/enchant-items.mjs';
 
 const baseline=JSON.parse(readFileSync(new URL('./fixtures/enchants-baseline.json',import.meta.url),'utf8'));
 
-test('registry defines each unique effect once and its slotIds reproduce the baseline id set',()=>{
-  const ids=ENCHANT_ITEMS.flatMap(i=>Object.values(i.slotIds));
-  assert.equal(new Set(ids).size,ids.length);              // every id used once
-  assert.deepEqual([...ids].sort(),baseline.map(e=>e.id).sort()); // same id set, nothing invented/dropped
-  for(const i of ENCHANT_ITEMS) assert.ok(Object.keys(i.slotIds).length>=1);
-  // an event weapon keeps exact _mh/_oh ids (family() + SUPPORTED_ENCHANT_FAMILIES depend on them)
-  const crusader=ENCHANT_ITEMS.find(i=>i.slotIds.mainhand==='crusader_mh'||i.slotIds.offhand==='crusader_oh');
-  assert.deepEqual({mainhand:crusader.slotIds.mainhand,offhand:crusader.slotIds.offhand},{mainhand:'crusader_mh',offhand:'crusader_oh'});
+test('registry defines each unique effect once, preserving exact ids and names',()=>{
+  const slotIds=ENCHANT_ITEMS.flatMap(i=>Object.entries(i.slotIds));      // [slot,id]
+  const ids=slotIds.map(([,id])=>id);
+  assert.equal(new Set(ids).size,ids.length);                              // every id used exactly once
+  assert.deepEqual([...ids].sort(),baseline.map(e=>e.id).sort());          // same id set, nothing invented/dropped
+  // names are NEVER regenerated: every canonical name must byte-match a baseline name for one of its ids
+  const byId=new Map(baseline.map(e=>[e.id,e]));
+  for(const i of ENCHANT_ITEMS) for(const [slot,id] of Object.entries(i.slotIds)){
+    assert.equal(byId.get(id).slot,slot);                                  // slot key matches the entry's real slot
+    assert.equal(i.name,byId.get(id).name);                                // no "(MH)/(OH)" regeneration
+    assert.deepEqual(i.effects,byId.get(id).effects);
+  }
+  // the 4 gemstones are merged (neck/ring1/ring2 in ONE canonical item) — the core goal
+  const gemItems=ENCHANT_ITEMS.filter(i=>i.name==='Pure Shining Moonstone (+6 Arcane Spell Damage)');
+  assert.equal(gemItems.length,1);
+  assert.deepEqual(Object.entries(gemItems[0].slotIds).sort(),[ ['neck','enchant_neck_arcane'],['ring1','enchant_ring1_arcane'],['ring2','enchant_ring2_arcane'] ].sort());
+  // event weapons are NOT merged (distinct "(MH)"/"(OH)" names): each _mh/_oh id lives in its own single-slot item
+  const crusaderMh=ENCHANT_ITEMS.filter(i=>i.slotIds.mainhand==='crusader_mh');
+  const crusaderOh=ENCHANT_ITEMS.filter(i=>i.slotIds.offhand==='crusader_oh');
+  assert.equal(crusaderMh.length,1);assert.equal(crusaderOh.length,1);
+  assert.equal(Object.keys(crusaderMh[0].slotIds).length,1);
+  assert.equal(crusaderMh[0].name,'Crusader (MH)');assert.equal(crusaderOh[0].name,'Crusader (OH)');
+  // total shape: 21 identical-except-id/slot groups merged + 55 singles = 76 canonical items
+  assert.equal(ENCHANT_ITEMS.length,76);
+  assert.equal(ENCHANT_ITEMS.filter(i=>Object.keys(i.slotIds).length>1).length,21);
 });
 
-test('registry is frozen and merges exactly the 21 verified multi-slot groups',()=>{
+test('registry is frozen and merges exactly the 21 identical-except-id/slot groups',()=>{
   assert.ok(Object.isFrozen(ENCHANT_ITEMS));
   for(const i of ENCHANT_ITEMS) assert.ok(Object.isFrozen(i)&&Object.isFrozen(i.slotIds));
-  assert.equal(ENCHANT_ITEMS.length,81);                   // 102 baseline entries -> 81 canonical items
-  assert.equal(ENCHANT_ITEMS.filter(i=>Object.keys(i.slotIds).length===2).length,21);
-  assert.equal(ENCHANT_ITEMS.filter(i=>Object.keys(i.slotIds).length===1).length,60);
+  assert.equal(ENCHANT_ITEMS.length,76);                   // 102 baseline entries -> 76 canonical items
+  assert.equal(ENCHANT_ITEMS.filter(i=>Object.keys(i.slotIds).length===1).length,55);
+  assert.equal(ENCHANT_ITEMS.filter(i=>Object.keys(i.slotIds).length===2).length,16); // 16 head/legs pairs
+  assert.equal(ENCHANT_ITEMS.filter(i=>Object.keys(i.slotIds).length===3).length,5);  // Defense + 4 gem triples
+  assert.ok(ENCHANT_ITEMS.every(i=>Object.keys(i.slotIds).length<=3));                // nothing larger merged
   for(const i of ENCHANT_ITEMS){
     assert.ok(Object.isFrozen(i.effects)&&(!i.classes||Object.isFrozen(i.classes))&&(!i.weaponSubclasses||Object.isFrozen(i.weaponSubclasses))&&(!i.rangedEffects||Object.isFrozen(i.rangedEffects)));
     assert.ok(['passive','event'].includes(i.effectStatus));
     assert.ok(['reference','octowow-tooltip'].includes(i.verification));
-    for(const[slot,id]of Object.entries(i.slotIds)){
-      const flat=baseline.find(e=>e.id===id);
-      assert.ok(flat,`slotIds slot ${slot} references unknown id ${id}`);
-      assert.equal(flat.slot,slot,`id ${id} is not a ${slot} enchant in the baseline`);
-    }
   }
 });
 
@@ -45,12 +59,7 @@ test('expanding canonical items reproduces every baseline entry field-for-field'
       const base=byId.get(id);
       assert.ok(base,`unknown id ${id}`);
       seen.add(id);
-      if(item.name!==base.name){
-        // merged event weapons are the only name divergence: canonical name drops the (MH)/(OH) marker
-        assert.ok(['mainhand','offhand'].includes(slot),`canonical name differs from baseline for non-weapon id ${id}`);
-        assert.equal(base.name,`${item.name} (${slot==='mainhand'?'MH':'OH'})`);
-        assert.deepEqual({...flat,name:base.name},base);
-      }else assert.deepEqual(flat,base);
+      assert.deepEqual(flat,base);                         // exact, byte-for-byte, names included
     }
   }
   assert.equal(seen.size,baseline.length);                 // every baseline entry reconstructed
