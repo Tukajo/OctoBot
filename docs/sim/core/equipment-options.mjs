@@ -7,7 +7,7 @@ export const CURRENT_ENCHANT_PHASE = 2;
 import {ENCHANT_ITEMS} from './enchant-items.mjs';
 export const ENCHANTS = Object.freeze(
   ENCHANT_ITEMS.flatMap(base=>
-    Object.entries(base.slotIds).map(([slot,id])=>({
+    Object.entries(base.slotIds).map(([slot,id])=>Object.freeze({
       id, slot, name:base.name, effects:{...base.effects},
       effectStatus:base.effectStatus, verification:base.verification,
       ...(base.source!==undefined?{source:base.source}:{}),
