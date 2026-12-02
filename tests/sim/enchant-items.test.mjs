@@ -29,17 +29,18 @@ test('registry defines each unique effect once, preserving exact ids and names',
   assert.equal(crusaderMh.length,1);assert.equal(crusaderOh.length,1);
   assert.equal(Object.keys(crusaderMh[0].slotIds).length,1);
   assert.equal(crusaderMh[0].name,'Crusader (MH)');assert.equal(crusaderOh[0].name,'Crusader (OH)');
-  // total shape: 21 identical-except-id/slot groups merged + 55 singles = 76 canonical items
-  assert.equal(ENCHANT_ITEMS.length,76);
-  assert.equal(ENCHANT_ITEMS.filter(i=>Object.keys(i.slotIds).length>1).length,21);
+  // total shape: 22 identical-except-id/slot groups merged + 55 singles = 77 canonical items
+  // (2 added 2026-12-02: enchant_hands_arcane_power single; Armor Kit pair chest+feet)
+  assert.equal(ENCHANT_ITEMS.length,77);
+  assert.equal(ENCHANT_ITEMS.filter(i=>Object.keys(i.slotIds).length>1).length,22);
 });
 
-test('registry is frozen and merges exactly the 21 identical-except-id/slot groups',()=>{
+test('registry is frozen and merges exactly the 22 identical-except-id/slot groups',()=>{
   assert.ok(Object.isFrozen(ENCHANT_ITEMS));
   for(const i of ENCHANT_ITEMS) assert.ok(Object.isFrozen(i)&&Object.isFrozen(i.slotIds));
-  assert.equal(ENCHANT_ITEMS.length,76);                   // 102 baseline entries -> 76 canonical items
+  assert.equal(ENCHANT_ITEMS.length,77);                   // 104 baseline entries -> 77 canonical items
   assert.equal(ENCHANT_ITEMS.filter(i=>Object.keys(i.slotIds).length===1).length,55);
-  assert.equal(ENCHANT_ITEMS.filter(i=>Object.keys(i.slotIds).length===2).length,16); // 16 head/legs pairs
+  assert.equal(ENCHANT_ITEMS.filter(i=>Object.keys(i.slotIds).length===2).length,17); // 16 head/legs pairs + Armor Kit (chest+feet)
   assert.equal(ENCHANT_ITEMS.filter(i=>Object.keys(i.slotIds).length===3).length,5);  // Defense + 4 gem triples
   assert.ok(ENCHANT_ITEMS.every(i=>Object.keys(i.slotIds).length<=3));                // nothing larger merged
   for(const i of ENCHANT_ITEMS){

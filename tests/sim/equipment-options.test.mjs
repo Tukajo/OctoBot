@@ -86,6 +86,8 @@ test('derived ENCHANTS equals the pre-refactor baseline as a multiset (content-i
   const baseline=JSON.parse(readFileSync(new URL('./fixtures/enchants-baseline.json',import.meta.url),'utf8'));
   const byId=a=>a.slice().sort((x,y)=>x.id<y.id?-1:x.id>y.id?1:0);   // ids are unique -> deterministic
   assert.deepEqual(byId(ENCHANTS),byId(baseline));                    // deepEqual: key-order-insensitive for objects
-  assert.equal(ENCHANTS.length,102);
+  assert.equal(ENCHANTS.length,104);
   assert.equal(ENCHANTS.filter(e=>e.name==='Pure Shining Moonstone (+6 Arcane Spell Damage)').length,3);
+  assert.equal(ENCHANTS.filter(e=>e.id==='enchant_hands_arcane_power').length,1);       // +20 Arcane SP gloves (added 2026-12-02)
+  assert.equal(ENCHANTS.filter(e=>e.name==='Enchanted Armor Kit (+9 Damage and Healing Spells)').length,2); // chest+feet (added 2026-12-02)
 });

@@ -942,8 +942,8 @@
   "item cooldown (not in the text unless the tooltip lists it)": 27
  },
  "enchants": {
-  "total": 102,
-  "passive": 92,
+  "total": 104,
+  "passive": 94,
   "event": 10,
   "runtimeSupported": 10,
   "unsupported": [],

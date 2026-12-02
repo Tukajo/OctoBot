@@ -1,10 +1,13 @@
 // Canonical enchant registry: one item per unique enchant effect; slotIds maps every applicable slot to
-// that slot's EXACT existing flat enchant id (never a derived id). Seeded 2026-12-02 from the 102 entries in
-// tests/sim/fixtures/enchants-baseline.json: entries merge into one canonical item ONLY when they are
-// byte-identical on every field except id and slot (names included). That yields 21 merged groups
+// that slot's EXACT flat enchant id (never a derived id for pre-existing entries). Seeded 2026-12-02 from the
+// 102 entries in tests/sim/fixtures/enchants-baseline.json: entries merge into one canonical item ONLY when
+// they are byte-identical on every field except id and slot (names included). That yielded 21 merged groups
 // (16 head/legs pairs, 1 chest/feet/waist Defense triple, 4 neck/ring1/ring2 gem triples) and 55 single-slot
-// entries, 76 canonical items total. Weapon entries stay single-slot: their baseline names differ by the
+// entries, 76 canonical items. Weapon entries stay single-slot: their baseline names differ by the
 // "(MH)"/"(OH)" marker, so nothing is merged there and no name is ever regenerated.
+// Added 2026-12-02 after seeding (both mirrored in the baseline fixture, now 104 entries): Enchant Gloves -
+// Arcane Power (+20 SP) and Enchanted Armor Kit extended to chest (arcane kit applies to chest and feet) —
+// 22 merged groups (17 pairs, Defense + 4 gem triples) and 55 single-slot entries, 77 canonical items.
 // Canonical order is baseline first-appearance; slotIds keys follow baseline appearance order.
 export const ENCHANT_ITEMS = Object.freeze([
   {"name":"Crusader (MH)","effects":{},"effectStatus":"event","verification":"reference","slotIds":{"mainhand":"crusader_mh"}},
@@ -52,7 +55,8 @@ export const ENCHANT_ITEMS = Object.freeze([
   {"name":"Enchant Gloves - Fire Power (+20 SP)","effects":{"fireSp":20},"effectStatus":"passive","verification":"reference","slotIds":{"hands":"enchant_hands_fire_power"}},
   {"name":"Enchant Gloves - Frost Power (+20 SP)","effects":{"frostSp":20},"effectStatus":"passive","verification":"reference","slotIds":{"hands":"enchant_hands_frost_power"}},
   {"name":"Enchant Gloves - Nature Power (+20 SP)","effects":{"natureSp":20},"effectStatus":"passive","verification":"reference","slotIds":{"hands":"enchant_hands_nature_power"}},
-  {"name":"Enchanted Armor Kit (+9 Damage and Healing Spells)","effects":{"sp":9},"effectStatus":"passive","verification":"reference","source":"https://octowow.st/db/?spell=13890","slotIds":{"feet":"enchant_feet_heal_and_spell_damage"}},
+  {"name":"Enchant Gloves - Arcane Power (+20 SP)","effects":{"arcaneSp":20},"effectStatus":"passive","verification":"reference","slotIds":{"hands":"enchant_hands_arcane_power"}},
+  {"name":"Enchanted Armor Kit (+9 Damage and Healing Spells)","effects":{"sp":9},"effectStatus":"passive","verification":"reference","source":"https://octowow.st/db/?spell=13890","slotIds":{"chest":"enchant_chest_heal_and_spell_damage","feet":"enchant_feet_heal_and_spell_damage"}},
   {"name":"Enchant Boots - Minor Speed (+8% Movement Speed)","effects":{"runSpeedPct":8},"effectStatus":"passive","verification":"reference","source":"https://octowow.st/db/?spell=13890","slotIds":{"feet":"enchant_feet_minor_speed"}},
   {"name":"Enchant Boots - Greater Stamina (+7 Sta)","effects":{"sta":7},"effectStatus":"passive","verification":"reference","source":"https://octowow.st/db/?spell=20020","slotIds":{"feet":"enchant_feet_stamina7"}},
   {"name":"Enchant Boots - Spirit (+5 Spirit)","effects":{"spi":5},"effectStatus":"passive","verification":"reference","source":"https://octowow.st/db/?spell=20024","slotIds":{"feet":"enchant_feet_spirit5"}},
